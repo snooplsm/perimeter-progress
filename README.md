@@ -1,8 +1,8 @@
-# Perimiter Progress Bar
+# Perimeter Progress Bar
 
-Reusable progress bar components extracted from the Adverse iOS and Android apps.
+Reusable SwiftUI and Jetpack Compose progress components for wrapping progress around content.
 
-This library was written with OpenAI Codex. It provides a seekable perimeter progress bar that can wrap around another component.
+Includes seekable rounded-rectangle perimeter progress bars and simple linear fill bars.
 
 ## Repository Structure
 
@@ -171,4 +171,4 @@ xcodebuild \
 - Perimeter progress supports wraparound when `perimeterStart + progress > 1`.
 - Seekable perimeter progress clamps drag gestures at the wrap seam so a held drag cannot jump from `>=90%` to `0%`, or from `<10%` to `100%`.
 - The perimeter path starts on the right edge by default on iOS. Android follows Compose `Path.addRoundRect` path ordering and exposes `perimeterStart` for positioning.
-- App-specific state, warnings, video timers, and Adverse theme dependencies were removed.
+- The components are standalone and do not include app-specific state, warning logic, video timers, or theme dependencies.
