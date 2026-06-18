@@ -35,8 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import one.adverse.progress.PerimeterProgressBar
 import one.adverse.progress.RectProgressBar
+import one.adverse.progress.perimeterProgress
 import one.adverse.progress.seekablePerimeterProgress
 
 class MainActivity : ComponentActivity() {
@@ -56,8 +56,9 @@ private fun ProgressSampleApp() {
     var progress by remember { mutableFloatStateOf(0.42f) }
     val accent = Color(0xFF10A37F)
     val perimeterStrokeWidth = 10.dp
+    val perimeterInset = 4.dp
     val perimeterCornerRadius = 34.dp
-    val perimeterPathCornerRadius = perimeterCornerRadius + perimeterStrokeWidth
+    val perimeterPathCornerRadius = perimeterCornerRadius + perimeterStrokeWidth + perimeterInset
     val perimeterStart = 0.66f
     val perimeterEdgeSlop = 24.dp
 
@@ -86,19 +87,29 @@ private fun ProgressSampleApp() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .perimeterProgress(
+                        progress = progress,
+                        strokeWidth = perimeterStrokeWidth,
+                        cornerRadius = perimeterPathCornerRadius,
+                        color = accent,
+                        trackColor = Color.Black.copy(alpha = 0.12f),
+                        inset = perimeterInset,
+                        perimeterStart = perimeterStart
+                    )
                     .seekablePerimeterProgress(
                         progress = progress,
                         cornerRadius = perimeterPathCornerRadius,
                         strokeWidth = perimeterStrokeWidth,
                         perimeterStart = perimeterStart,
-                        edgeSlop = perimeterEdgeSlop
+                        edgeSlop = perimeterEdgeSlop,
+                        inset = perimeterInset
                     ) { progress = it },
                 contentAlignment = Alignment.Center
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(perimeterStrokeWidth)
+                        .padding(perimeterStrokeWidth + perimeterInset)
                         .clip(RoundedCornerShape(perimeterCornerRadius))
                         .background(Color.Black),
                     contentAlignment = Alignment.Center
@@ -109,15 +120,6 @@ private fun ProgressSampleApp() {
                         style = MaterialTheme.typography.titleLarge
                     )
                 }
-                PerimeterProgressBar(
-                    progress = progress,
-                    strokeWidth = perimeterStrokeWidth,
-                    cornerRadius = perimeterPathCornerRadius,
-                    color = accent,
-                    trackColor = Color.Black.copy(alpha = 0.12f),
-                    perimeterStart = perimeterStart,
-                    modifier = Modifier.fillMaxSize()
-                )
             }
 
             Box(

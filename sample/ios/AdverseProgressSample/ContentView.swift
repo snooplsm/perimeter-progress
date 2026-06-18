@@ -4,6 +4,7 @@ struct ContentView: View {
     @State private var progress: CGFloat = 0.42
     private let accent = Color(red: 0.0627, green: 0.6392, blue: 0.498)
     private let perimeterLineWidth: CGFloat = 10
+    private let perimeterInset: CGFloat = 4
     private let perimeterCornerRadius: CGFloat = 34
     private let perimeterStart: CGFloat = 0
     private let perimeterEdgeSlop: CGFloat = 24
@@ -17,33 +18,34 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
             }
 
-            let perimeterPathCornerRadius = perimeterCornerRadius + perimeterLineWidth
+            let perimeterPathCornerRadius = perimeterCornerRadius + perimeterLineWidth + perimeterInset
 
             ZStack {
                 RoundedRectangle(cornerRadius: perimeterCornerRadius, style: .continuous)
                     .fill(.black)
-                    .padding(perimeterLineWidth)
+                    .padding(perimeterLineWidth + perimeterInset)
 
                 Text("Perimeter")
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.74))
-
-                PerimeterProgressBar(
-                    progress: progress,
-                    color: accent,
-                    trackColor: .black.opacity(0.12),
-                    lineWidth: perimeterLineWidth,
-                    cornerRadius: perimeterPathCornerRadius,
-                    perimeterStart: perimeterStart
-                )
             }
+            .perimeterProgress(
+                progress: progress,
+                color: accent,
+                trackColor: .black.opacity(0.12),
+                lineWidth: perimeterLineWidth,
+                cornerRadius: perimeterPathCornerRadius,
+                inset: perimeterInset,
+                perimeterStart: perimeterStart
+            )
             .contentShape(Rectangle())
             .seekablePerimeterProgress(
                 progress: $progress,
                 lineWidth: perimeterLineWidth,
                 cornerRadius: perimeterPathCornerRadius,
                 perimeterStart: perimeterStart,
-                edgeSlop: perimeterEdgeSlop
+                edgeSlop: perimeterEdgeSlop,
+                inset: perimeterInset
             )
             .frame(maxWidth: .infinity)
             .frame(height: 420)

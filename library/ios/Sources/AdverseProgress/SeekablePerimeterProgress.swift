@@ -8,6 +8,7 @@ public extension View {
         perimeterStart: CGFloat = 0,
         edgeSlop: CGFloat = 24,
         enabled: Bool = true,
+        inset: CGFloat = 0,
         onSeekStart: (() -> Void)? = nil,
         onSeek: ((CGFloat) -> Void)? = nil,
         onSeekEnd: ((CGFloat) -> Void)? = nil
@@ -20,6 +21,7 @@ public extension View {
                 perimeterStart: perimeterStart,
                 edgeSlop: edgeSlop,
                 enabled: enabled,
+                inset: inset,
                 onSeekStart: onSeekStart,
                 onSeek: onSeek,
                 onSeekEnd: onSeekEnd
@@ -35,6 +37,7 @@ private struct SeekablePerimeterProgressModifier: ViewModifier {
     let perimeterStart: CGFloat
     let edgeSlop: CGFloat
     let enabled: Bool
+    let inset: CGFloat
     let onSeekStart: (() -> Void)?
     let onSeek: ((CGFloat) -> Void)?
     let onSeekEnd: ((CGFloat) -> Void)?
@@ -88,6 +91,7 @@ private struct SeekablePerimeterProgressModifier: ViewModifier {
             location: location,
             lineWidth: lineWidth,
             cornerRadius: cornerRadius,
+            inset: inset,
             perimeterStart: perimeterStart
         )
         let nextProgress = seekablePerimeterSeamAwareProgress(current: progress, target: target)
@@ -125,18 +129,20 @@ func seekablePerimeterProgressForTap(
     location: CGPoint,
     lineWidth: CGFloat,
     cornerRadius: CGFloat,
+    inset: CGFloat = 0,
     perimeterStart: CGFloat
 ) -> CGFloat {
-    let inset = lineWidth / 2
-    let rect = CGRect(
-        x: inset,
-        y: inset,
-        width: size.width - (inset * 2),
-        height: size.height - (inset * 2)
-    )
-    guard rect.width > 0, rect.height > 0 else { return 0 }
+    let pathInset = (lineWidth / 2) + max(0, inset)
+    guard size.width > pathInset * 2, size.height > pathInset * 2 else { return 0 }
 
-    let radius = min(max(0, cornerRadius - inset), min(rect.width, rect.height) / 2)
+    let rect = CGRect(
+        x: pathInset,
+        y: pathInset,
+        width: size.width - (pathInset * 2),
+        height: size.height - (pathInset * 2)
+    )
+
+    let radius = min(max(0, cornerRadius - pathInset), min(rect.width, rect.height) / 2)
     let rightLower = max(0, (rect.height / 2) - radius)
     let rightUpper = rightLower
     let horizontal = max(0, rect.width - (radius * 2))

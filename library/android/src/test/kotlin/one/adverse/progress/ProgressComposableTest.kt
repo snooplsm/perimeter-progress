@@ -37,6 +37,27 @@ class ProgressComposableTest {
     }
 
     @Test
+    fun perimeterProgressModifierComposesAroundContent() {
+        compose.setContent {
+            Box(
+                modifier = Modifier
+                    .testTag("perimeter")
+                    .size(180.dp)
+                    .perimeterProgress(
+                        progress = 0.42f,
+                        color = Color.Green,
+                        trackColor = Color.Black.copy(alpha = 0.12f),
+                        strokeWidth = 8.dp,
+                        cornerRadius = 24.dp,
+                        inset = 4.dp
+                    )
+            )
+        }
+
+        compose.waitForIdle()
+    }
+
+    @Test
     fun rectProgressBarComposesWithNegativeProgress() {
         compose.setContent {
             RectProgressBar(

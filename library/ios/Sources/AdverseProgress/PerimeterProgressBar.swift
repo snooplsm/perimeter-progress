@@ -1,11 +1,61 @@
 import SwiftUI
 
+public extension View {
+    func perimeterProgress(
+        progress: CGFloat,
+        color: Color = .accentColor,
+        trackColor: Color? = nil,
+        lineWidth: CGFloat = 8,
+        cornerRadius: CGFloat = 50,
+        inset: CGFloat = 0,
+        perimeterStart: CGFloat = 0,
+        minVisibleProgress: CGFloat = 0.015
+    ) -> some View {
+        overlay {
+            PerimeterProgressBar(
+                progress: progress,
+                color: color,
+                trackColor: trackColor,
+                lineWidth: lineWidth,
+                cornerRadius: cornerRadius,
+                inset: inset,
+                perimeterStart: perimeterStart,
+                minVisibleProgress: minVisibleProgress
+            )
+            .allowsHitTesting(false)
+        }
+    }
+
+    func progressBorder(
+        progress: CGFloat,
+        color: Color = .accentColor,
+        trackColor: Color? = nil,
+        lineWidth: CGFloat = 8,
+        cornerRadius: CGFloat = 50,
+        inset: CGFloat = 0,
+        perimeterStart: CGFloat = 0,
+        minVisibleProgress: CGFloat = 0.015
+    ) -> some View {
+        perimeterProgress(
+            progress: progress,
+            color: color,
+            trackColor: trackColor,
+            lineWidth: lineWidth,
+            cornerRadius: cornerRadius,
+            inset: inset,
+            perimeterStart: perimeterStart,
+            minVisibleProgress: minVisibleProgress
+        )
+    }
+}
+
 public struct PerimeterProgressBar: View {
     public let progress: CGFloat
     public let color: Color
     public let trackColor: Color?
     public let lineWidth: CGFloat
     public let cornerRadius: CGFloat
+    public let inset: CGFloat
     public let perimeterStart: CGFloat
     public let minVisibleProgress: CGFloat
 
@@ -15,6 +65,7 @@ public struct PerimeterProgressBar: View {
         trackColor: Color? = nil,
         lineWidth: CGFloat = 8,
         cornerRadius: CGFloat = 50,
+        inset: CGFloat = 0,
         perimeterStart: CGFloat = 0,
         minVisibleProgress: CGFloat = 0.015
     ) {
@@ -23,6 +74,7 @@ public struct PerimeterProgressBar: View {
         self.trackColor = trackColor
         self.lineWidth = lineWidth
         self.cornerRadius = cornerRadius
+        self.inset = inset
         self.perimeterStart = perimeterStart
         self.minVisibleProgress = minVisibleProgress
     }
@@ -31,17 +83,18 @@ public struct PerimeterProgressBar: View {
         GeometryReader { geo in
             let clamped = min(max(progress, 0), 1)
             let visibleProgress = clamped > 0 ? max(clamped, minVisibleProgress) : 0
-            let inset = lineWidth / 2
+            let pathInset = (lineWidth / 2) + max(0, inset)
+            let canDrawPath = geo.size.width > pathInset * 2 && geo.size.height > pathInset * 2
             let rect = CGRect(
-                x: inset,
-                y: inset,
-                width: geo.size.width - (inset * 2),
-                height: geo.size.height - (inset * 2)
+                x: pathInset,
+                y: pathInset,
+                width: geo.size.width - (pathInset * 2),
+                height: geo.size.height - (pathInset * 2)
             )
-            let centerlineCornerRadius = max(0, cornerRadius - inset)
+            let centerlineCornerRadius = max(0, cornerRadius - pathInset)
 
             Canvas { context, _ in
-                guard rect.width > 0, rect.height > 0 else { return }
+                guard canDrawPath else { return }
 
                 let basePath = perimeterPath(in: rect, cornerRadius: centerlineCornerRadius)
                 let style = StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
@@ -115,4 +168,3 @@ public struct PerimeterProgressBar: View {
         return combined
     }
 }
-

@@ -2,15 +2,13 @@ package one.adverse.progress
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
@@ -31,10 +29,38 @@ fun PerimeterProgressBar(
     cornerRadius: Dp = 50.dp,
     color: Color = Color(0xFF10A37F),
     trackColor: Color = Color.Transparent,
+    inset: Dp = 0.dp,
     perimeterStart: Float = 0.66f,
     direction: Path.Direction = Path.Direction.Clockwise,
     animate: Boolean = true
 ) {
+    Box(
+        modifier = modifier.perimeterProgress(
+            progress = progress,
+            strokeWidth = strokeWidth,
+            cornerRadius = cornerRadius,
+            color = color,
+            trackColor = trackColor,
+            inset = inset,
+            perimeterStart = perimeterStart,
+            direction = direction,
+            animate = animate
+        )
+    )
+}
+
+@Composable
+fun Modifier.perimeterProgress(
+    progress: Float,
+    strokeWidth: Dp = 8.dp,
+    cornerRadius: Dp = 50.dp,
+    color: Color = Color(0xFF10A37F),
+    trackColor: Color = Color.Transparent,
+    inset: Dp = 0.dp,
+    perimeterStart: Float = 0.66f,
+    direction: Path.Direction = Path.Direction.Clockwise,
+    animate: Boolean = true
+): Modifier {
     val clampedProgress = progress.coerceIn(0f, 1f)
     val clampedStart = perimeterStart.coerceIn(0f, 1f)
 
@@ -48,65 +74,108 @@ fun PerimeterProgressBar(
         rememberUpdatedState(clampedProgress)
     }
 
-    val path = remember { Path() }
-    val partialPath = remember { Path() }
-    val wrapPath = remember { Path() }
-    val pathMeasure = remember { PathMeasure() }
-    var cachedSize by remember { mutableStateOf(Size.Zero) }
-    var cachedLength by remember { mutableFloatStateOf(0f) }
+    val cache = remember { PerimeterPathCache() }
 
     val density = LocalDensity.current
     val strokePx = remember(strokeWidth, density) { with(density) { strokeWidth.toPx() } }
+    val insetPx = remember(inset, density) { with(density) { inset.toPx() } }
     val strokeStyle = remember(strokePx) { Stroke(width = strokePx, cap = StrokeCap.Round) }
 
-    Canvas(modifier = modifier) {
-        val radiusPx = cornerRadius.toPx()
-        val inset = strokePx / 2f
+    return drawWithContent {
+        drawContent()
 
-        if (size != cachedSize) {
-            cachedSize = size
-            path.reset()
-            path.addRoundRect(
+        val radiusPx = cornerRadius.toPx()
+        val pathInset = strokePx / 2f + insetPx
+        val pathCornerRadius = (radiusPx - pathInset).coerceAtLeast(0f)
+        if (size.width <= pathInset * 2f || size.height <= pathInset * 2f) return@drawWithContent
+
+        if (
+            size != cache.size ||
+            pathInset != cache.pathInset ||
+            pathCornerRadius != cache.cornerRadius ||
+            direction != cache.direction
+        ) {
+            cache.size = size
+            cache.pathInset = pathInset
+            cache.cornerRadius = pathCornerRadius
+            cache.direction = direction
+            cache.path.reset()
+            cache.path.addRoundRect(
                 RoundRect(
-                    left = inset,
-                    top = inset,
-                    right = size.width - inset,
-                    bottom = size.height - inset,
-                    cornerRadius = CornerRadius(radiusPx)
+                    left = pathInset,
+                    top = pathInset,
+                    right = size.width - pathInset,
+                    bottom = size.height - pathInset,
+                    cornerRadius = CornerRadius(pathCornerRadius)
                 ),
                 direction
             )
-            pathMeasure.setPath(path, false)
-            cachedLength = pathMeasure.length
+            cache.pathMeasure.setPath(cache.path, false)
+            cache.length = cache.pathMeasure.length
         }
 
-        val totalLength = cachedLength
+        val totalLength = cache.length
         val progressLength = totalLength * animatedProgress
-        if (totalLength <= 0f) return@Canvas
+        if (totalLength <= 0f) return@drawWithContent
 
         if (trackColor != Color.Transparent) {
-            drawPath(path = path, color = trackColor, style = strokeStyle)
+            drawPath(path = cache.path, color = trackColor, style = strokeStyle)
         }
 
-        if (progressLength <= 0f) return@Canvas
+        if (progressLength <= 0f) return@drawWithContent
 
         val startOffset = totalLength * clampedStart
         val endOffset = startOffset + progressLength
 
-        partialPath.reset()
+        cache.partialPath.reset()
         if (endOffset <= totalLength) {
-            pathMeasure.getSegment(startOffset, endOffset, partialPath, true)
+            cache.pathMeasure.getSegment(startOffset, endOffset, cache.partialPath, true)
         } else {
-            pathMeasure.getSegment(startOffset, totalLength, partialPath, true)
-            wrapPath.reset()
-            pathMeasure.getSegment(0f, endOffset - totalLength, wrapPath, true)
-            partialPath.addPath(wrapPath)
+            cache.pathMeasure.getSegment(startOffset, totalLength, cache.partialPath, true)
+            cache.wrapPath.reset()
+            cache.pathMeasure.getSegment(0f, endOffset - totalLength, cache.wrapPath, true)
+            cache.partialPath.addPath(cache.wrapPath)
         }
 
         drawPath(
-            path = partialPath,
+            path = cache.partialPath,
             color = color,
             style = strokeStyle
         )
     }
+}
+
+@Composable
+fun Modifier.progressBorder(
+    progress: Float,
+    strokeWidth: Dp = 8.dp,
+    cornerRadius: Dp = 50.dp,
+    color: Color = Color(0xFF10A37F),
+    trackColor: Color = Color.Transparent,
+    inset: Dp = 0.dp,
+    perimeterStart: Float = 0.66f,
+    direction: Path.Direction = Path.Direction.Clockwise,
+    animate: Boolean = true
+): Modifier = perimeterProgress(
+    progress = progress,
+    strokeWidth = strokeWidth,
+    cornerRadius = cornerRadius,
+    color = color,
+    trackColor = trackColor,
+    inset = inset,
+    perimeterStart = perimeterStart,
+    direction = direction,
+    animate = animate
+)
+
+private class PerimeterPathCache {
+    val path = Path()
+    val partialPath = Path()
+    val wrapPath = Path()
+    val pathMeasure = PathMeasure()
+    var size = Size.Zero
+    var pathInset = Float.NaN
+    var cornerRadius = Float.NaN
+    var direction: Path.Direction? = null
+    var length = 0f
 }

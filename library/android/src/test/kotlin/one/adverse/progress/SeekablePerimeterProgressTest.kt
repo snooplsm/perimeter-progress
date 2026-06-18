@@ -109,4 +109,18 @@ class SeekablePerimeterProgressTest {
 
         assertEquals(0f, progress, 0.0001f)
     }
+
+    @Test
+    fun progressForTapReturnsZeroWhenInsetConsumesSize() {
+        val progress = seekablePerimeterProgressForTap(
+            size = IntSize(width = 20, height = 20),
+            tap = Offset(10f, 10f),
+            strokePx = 10f,
+            insetPx = 12f,
+            cornerRadiusPx = 24f,
+            perimeterStart = 0f
+        )
+
+        assertEquals(0f, progress, 0.0001f)
+    }
 }

@@ -3,6 +3,8 @@
 Reusable SwiftUI and Jetpack Compose progress components for wrapping progress around content.
 
 Includes seekable rounded-rectangle perimeter progress bars and simple linear fill bars.
+Pass `inset` to draw the perimeter progress further inside an existing border or shape.
+When pairing with seekable perimeter progress, pass the same `inset` to keep taps and drags aligned with the visible path.
 
 ## Repository Structure
 
@@ -18,10 +20,14 @@ Includes seekable rounded-rectangle perimeter progress bars and simple linear fi
 
 ## Components
 
-- Android `PerimeterProgressBar` - Jetpack Compose rounded-rectangle perimeter progress.
+- Android `Modifier.perimeterProgress` - Jetpack Compose rounded-rectangle progress drawn around any composable.
+- Android `Modifier.progressBorder` - alias for `perimeterProgress` when the border language fits the UI.
+- Android `PerimeterProgressBar` - standalone Jetpack Compose rounded-rectangle perimeter progress.
 - Android `RectProgressBar` - Jetpack Compose rounded horizontal fill progress.
 - Android `Modifier.seekablePerimeterProgress` - tap and drag seeking around the perimeter.
-- iOS `PerimeterProgressBar` - SwiftUI rounded-rectangle perimeter progress.
+- iOS `View.perimeterProgress` - SwiftUI rounded-rectangle progress drawn around any view.
+- iOS `View.progressBorder` - alias for `perimeterProgress` when the border language fits the UI.
+- iOS `PerimeterProgressBar` - standalone SwiftUI rounded-rectangle perimeter progress.
 - iOS `LinearFillProgressBar` - SwiftUI rounded horizontal fill progress.
 - iOS `View.seekablePerimeterProgress` - tap and drag seeking around the perimeter.
 
@@ -59,40 +65,32 @@ dependencies {
 Use the components from package `one.adverse.progress`.
 
 ```kotlin
-import one.adverse.progress.PerimeterProgressBar
 import one.adverse.progress.RectProgressBar
+import one.adverse.progress.perimeterProgress
 import one.adverse.progress.seekablePerimeterProgress
-
-PerimeterProgressBar(
-    progress = 0.42f,
-    strokeWidth = 8.dp,
-    cornerRadius = 32.dp,
-    color = Color(0xFF10A37F),
-    modifier = Modifier
-        .fillMaxWidth()
-        .height(420.dp)
-)
 
 Box(
     modifier = Modifier
         .fillMaxWidth()
         .height(420.dp)
+        .perimeterProgress(
+            progress = progress,
+            strokeWidth = 8.dp,
+            cornerRadius = 32.dp,
+            color = Color(0xFF10A37F),
+            trackColor = Color.Black.copy(alpha = 0.12f),
+            inset = 4.dp,
+            perimeterStart = 0.66f
+        )
         .seekablePerimeterProgress(
             progress = progress,
             strokeWidth = 8.dp,
             cornerRadius = 32.dp,
+            inset = 4.dp,
             perimeterStart = 0.66f,
             onSeek = { progress = it }
         )
-) {
-    PerimeterProgressBar(
-        progress = progress,
-        strokeWidth = 8.dp,
-        cornerRadius = 32.dp,
-        perimeterStart = 0.66f,
-        modifier = Modifier.fillMaxSize()
-    )
-}
+)
 
 RectProgressBar(
     progress = 0.72f,
@@ -124,19 +122,28 @@ Then import the product:
 import SwiftUI
 import AdverseProgress
 
-PerimeterProgressBar(
-    progress: 0.42,
-    color: Color(red: 0.0627, green: 0.6392, blue: 0.498),
-    lineWidth: 8,
-    cornerRadius: 32
-)
-.frame(height: 420)
-.seekablePerimeterProgress(
-    progress: $progress,
-    lineWidth: 8,
-    cornerRadius: 32,
-    perimeterStart: 0
-)
+RoundedRectangle(cornerRadius: 24, style: .continuous)
+    .fill(.black)
+    .overlay {
+        Text("Perimeter")
+            .foregroundStyle(.white)
+    }
+    .perimeterProgress(
+        progress: progress,
+        color: Color(red: 0.0627, green: 0.6392, blue: 0.498),
+        trackColor: .black.opacity(0.12),
+        lineWidth: 8,
+        cornerRadius: 32,
+        inset: 4
+    )
+    .seekablePerimeterProgress(
+        progress: $progress,
+        lineWidth: 8,
+        cornerRadius: 32,
+        inset: 4,
+        perimeterStart: 0
+    )
+    .frame(height: 420)
 
 LinearFillProgressBar(
     progress: 0.72,

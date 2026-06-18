@@ -76,4 +76,17 @@ final class SeekablePerimeterProgressTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(progress, 0)
         XCTAssertLessThanOrEqual(progress, 1)
     }
+
+    func testProgressForTapReturnsZeroWhenInsetConsumesSize() {
+        let progress = seekablePerimeterProgressForTap(
+            size: CGSize(width: 20, height: 20),
+            location: CGPoint(x: 10, y: 10),
+            lineWidth: 10,
+            cornerRadius: 24,
+            inset: 12,
+            perimeterStart: 0
+        )
+
+        XCTAssertEqual(progress, 0, accuracy: 0.0001)
+    }
 }

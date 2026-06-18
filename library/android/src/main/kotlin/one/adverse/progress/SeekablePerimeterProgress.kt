@@ -29,6 +29,7 @@ fun Modifier.seekablePerimeterProgress(
     perimeterStart: Float = 0.66f,
     edgeSlop: Dp = 24.dp,
     enabled: Boolean = true,
+    inset: Dp = 0.dp,
     onSeekStart: (() -> Unit)? = null,
     onSeekEnd: ((Float) -> Unit)? = null,
     onSeek: (Float) -> Unit
@@ -43,11 +44,12 @@ fun Modifier.seekablePerimeterProgress(
     val density = LocalDensity.current
     val cornerRadiusPx = with(density) { cornerRadius.toPx() }
     val strokeWidthPx = with(density) { strokeWidth.toPx() }
+    val insetPx = with(density) { inset.toPx().coerceAtLeast(0f) }
     val edgeSlopPx = with(density) { edgeSlop.toPx() }
 
     return this
         .onSizeChanged { perimeterSize = it }
-        .pointerInput(perimeterSize, cornerRadiusPx, strokeWidthPx, edgeSlopPx, perimeterStart) {
+        .pointerInput(perimeterSize, cornerRadiusPx, strokeWidthPx, insetPx, edgeSlopPx, perimeterStart) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 if (perimeterSize == IntSize.Zero) return@awaitEachGesture
@@ -65,6 +67,7 @@ fun Modifier.seekablePerimeterProgress(
                         size = perimeterSize,
                         tap = position,
                         strokePx = strokeWidthPx,
+                        insetPx = insetPx,
                         cornerRadiusPx = cornerRadiusPx,
                         perimeterStart = perimeterStart
                     )
@@ -124,17 +127,21 @@ internal fun seekablePerimeterProgressForTap(
     tap: Offset,
     strokePx: Float,
     cornerRadiusPx: Float,
-    perimeterStart: Float
+    perimeterStart: Float,
+    insetPx: Float = 0f
 ): Float {
     val path = Path()
-    val inset = strokePx / 2f
+    val pathInset = strokePx / 2f + insetPx.coerceAtLeast(0f)
+    if (size.width <= pathInset * 2f || size.height <= pathInset * 2f) return 0f
+
     val rect = RectF(
-        inset,
-        inset,
-        size.width - inset,
-        size.height - inset
+        pathInset,
+        pathInset,
+        size.width - pathInset,
+        size.height - pathInset
     )
-    path.addRoundRect(rect, cornerRadiusPx, cornerRadiusPx, Path.Direction.CW)
+    val pathCornerRadius = (cornerRadiusPx - pathInset).coerceAtLeast(0f)
+    path.addRoundRect(rect, pathCornerRadius, pathCornerRadius, Path.Direction.CW)
     val pathMeasure = PathMeasure(path, false)
     val total = pathMeasure.length
     if (total <= 0f) return 0f
